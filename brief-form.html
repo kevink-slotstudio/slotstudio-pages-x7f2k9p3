@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Game brief · Slot Studio</title>
 <!--
@@ -10,9 +10,10 @@
   comes from the URL — dates/type/platforms are prefilled from the tool:
     brief-form.html?game=Money%20Bolt%20Xtreme&gameId=12&type=Sequel&apps=MVM,TWZ,Pop
                     &launch=MVM:2027-07-01,TWZ:2027-07-01&artStart=2026-11-26&gdStart=2026-10-01
-                    &webhook=https://...&by=Ryan
-  Submits {type:'brief_submission'} JSON to ?webhook= (n8n) if set; otherwise
-  shows a copyable payload the producer can paste into the tool.
+                    &by=Ryan
+  Submits {type:'brief_submission'} JSON to WEBHOOK (n8n). The address is fixed
+  here and never read from the link, so a crafted link can't redirect answers.
+  Opened without ?game= it sends nothing and shows a copyable payload instead.
 -->
 <style>
 :root{
@@ -69,14 +70,16 @@ pre{background:var(--cream);border:1px solid var(--border);border-radius:8px;pad
     <div class="field"><label class="lbl" for="f-name">Your name <span class="req">*</span></label><input type="text" id="f-name"></div>
     <button class="go" id="go" onclick="submitBrief()">Send brief</button>
     <div class="status" id="status"></div>
-    <div id="fallback" style="display:none;margin-top:12px"><p class="help">No webhook is set — copy this and paste it into the PM tool (game → Paste brief).</p><pre id="payload"></pre></div>
+    <div id="fallback" style="display:none;margin-top:12px"><p class="help">Not sent — copy this and paste it into the PM tool (game → Paste brief).</p><pre id="payload"></pre></div>
   </div>
   <div class="card"><div class="lbl">Preview of the designers' post</div><div class="preview" id="preview"></div></div>
 </div>
 <script>
 function qp(k,d){var m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1].replace(/\+/g,' ')):d;}
 var P={game:qp('game','Game'),gameId:qp('gameId',''),type:qp('type',''),apps:qp('apps','').split(',').filter(Boolean),
-  launch:qp('launch',''),artStart:qp('artStart',''),gdStart:qp('gdStart',''),webhook:qp('webhook',''),by:qp('by','')};
+  launch:qp('launch',''),artStart:qp('artStart',''),gdStart:qp('gdStart',''),by:qp('by','')};
+var WEBHOOK=qp('game','')?'https://pstlv.app.n8n.cloud/webhook/brief-submission':''; // fixed: never from the link
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function longDate(iso){ if(!iso) return '—'; var d=new Date(iso+'T12:00:00'); if(isNaN(d)) return iso;
   var n=d.getDate(), s=(n%10===1&&n!==11)?'st':(n%10===2&&n!==12)?'nd':(n%10===3&&n!==13)?'rd':'th';
   var mo=['Jan.','Feb.','March','April','May','June','July','Aug.','Sept.','Oct.','Nov.','Dec.'][d.getMonth()];
@@ -86,7 +89,7 @@ function el(id){return document.getElementById(id);}
 function val(id){return (el(id).value||'').trim();}
 document.getElementById('h-title').textContent='Game brief — '+P.game;
 document.getElementById('facts').innerHTML=[['Game',P.game],['Launch',launchText()],['Art start',longDate(P.artStart)],['GD start',longDate(P.gdStart)],['Type',P.type||'—'],['Platforms',P.apps.join(', ')||'—']]
-  .map(function(f){return '<div class="fact"><div class="k">'+f[0]+'</div><div class="v">'+f[1]+'</div></div>';}).join('');
+  .map(function(f){return '<div class="fact"><div class="k">'+esc(f[0])+'</div><div class="v">'+esc(f[1])+'</div></div>';}).join('');
 if(P.type) el('f-typelabel').value=P.type; if(P.by) el('f-name').value=P.by;
 function videos(){ return [1,2,3].map(function(i){return {label:val('f-v'+i+'l'),url:val('f-v'+i+'u')};}).filter(function(v){return v.url;}); }
 function buildPayload(){
@@ -115,9 +118,9 @@ function submitBrief(){
   var st=el('status'); st.className='status'; st.textContent='';
   if(!val('f-typelabel')||!val('f-insp')||!val('f-name')){ st.className='status err'; st.textContent='Type, inspiration and your name are required.'; return; }
   var payload=buildPayload();
-  if(!P.webhook){ el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); st.textContent='Copy the payload below into the PM tool.'; return; }
+  if(!WEBHOOK){ el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); st.textContent='Copy the payload below into the PM tool.'; return; }
   el('go').disabled=true; st.textContent='Sending…';
-  fetch(P.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); st.textContent='Brief sent ✓ — the producer will send the pitch request from here.'; })
     .catch(function(e){ el('go').disabled=false; st.className='status err'; st.textContent='Send failed ('+e.message+'). Copy the payload below and send it to your producer.'; el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); });
 }
