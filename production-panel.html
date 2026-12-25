@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Production panel · Slot Studio</title>
 <!--
@@ -165,7 +165,7 @@ var REGISTRY = [
 ];
 // REGISTRY_END
 function qp(k,d){var v=new URLSearchParams(location.search).get(k);return v==null?d:v;}
-var API = qp('api','https://pstlv.app.n8n.cloud/webhook');
+var API = 'https://pstlv.app.n8n.cloud/webhook'; // fixed: never from the link
 var SHEET_URL = 'https://docs.google.com/spreadsheets/d/16hZsT9U-R3ry9FQ3Ml555QgFfgrwqH-JX4K5Tme9EWQ/edit';
 // SGT (this site) is the home for feedback as of 2026-11; rows filed before that carry MGB keys on the client teams' site.
 function jiraBrowse(key){ return (/^MGB-/i.test(String(key||'')) ? 'https://psasia.atlassian.net' : 'https://playstudios.atlassian.net') + '/browse/' + key; }
@@ -190,7 +190,9 @@ document.getElementById('sheet-link').href = SHEET_URL;
   sel.addEventListener('change',function(){ GAME=sel.value; var u=new URL(location.href); if(GAME) u.searchParams.set('game',GAME); else u.searchParams.delete('game'); history.replaceState(null,'',u); load(); });
 })();
 
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+// Links on cards come from Slack, meetings and Jira: only web addresses open.
+function webUrl(u){return /^https?:\/\//i.test(String(u||''))?String(u):'';}
 function flash(msg,ms){var el=document.getElementById('statusline');el.textContent=msg;el.style.display='block';clearTimeout(flash._t);flash._t=setTimeout(function(){el.style.display='none';},ms||2600);}
 function fmtD(d){ if(!d) return ''; var p=String(d).split('-'); if(p.length<3) return d; return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+p[1]-1]+' '+(+p[2]); }
 function isSnoozed(m){ var s=String(m.snoozeUntil||'').trim(); return !!s && s>todayIso; }
@@ -249,9 +251,9 @@ function visible(){
 function card(m){
   var sev=String(m.severity||'normal').toLowerCase();
   var open=isOpen(m), snz=isSnoozed(m);
-  var cls='card sev-'+sev+(open?'':' is-resolved')+(snz&&open?' is-snoozed':'');
+  var cls='card sev-'+esc(sev)+(open?'':' is-resolved')+(snz&&open?' is-snoozed':'');
   var srcLbl=m.source==='meeting'?'📝 summary':(m.source==='slack'?'💬 message':'🔗 source');
-  var due=m.due?('<span class="due'+(m.due<todayIso&&open?' overdue':'')+'">'+(m.due<todayIso&&open?'⚠ ':'')+'due '+fmtD(m.due)+'</span>'):'';
+  var due=m.due?('<span class="due'+(m.due<todayIso&&open?' overdue':'')+'">'+(m.due<todayIso&&open?'⚠ ':'')+'due '+esc(fmtD(m.due))+'</span>'):'';
   var ppl=STATE.people.map(function(p){return '<option value="'+esc(p.name)+'"'+(p.name===m.owner?' selected':'')+'>'+esc(p.name)+'</option>';}).join('');
   var acts='';
   if(open){
@@ -270,7 +272,7 @@ function card(m){
       '<span class="type '+esc(String(m.type||'').toLowerCase())+'">'+esc(m.type||'?')+'</span>'+
       (sev==='blocker'?'<span class="sevtag">🚨 blocker</span>':'')+
       due+
-      (snz&&open?'<span class="snz">😴 until '+fmtD(m.snoozeUntil)+'</span>':'')+
+      (snz&&open?'<span class="snz">😴 until '+esc(fmtD(m.snoozeUntil))+'</span>':'')+
       (m.jiraKey?'<a class="jira" href="'+esc(jiraBrowse(m.jiraKey))+'" target="_blank" rel="noopener">⤴ '+esc(m.jiraKey)+'</a>':'')+
       '<span class="sp"></span>'+
       (m.owner?'<span class="due">'+esc(m.owner)+'</span>':'')+
@@ -278,9 +280,9 @@ function card(m){
     '<div class="txt">'+esc(m.text)+'</div>'+
     '<div class="meta">'+
       (m.feature?'<span>'+esc(m.feature)+'</span>':'')+
-      (m.link?'<a href="'+esc(m.link)+'" target="_blank" rel="noopener">'+srcLbl+'</a>':'')+
-      (m.date?'<span>added '+fmtD(m.date)+'</span>':'')+
-      (m.updated&&m.updated!==m.date?'<span>updated '+fmtD(m.updated)+'</span>':'')+
+      (webUrl(m.link)?'<a href="'+esc(webUrl(m.link))+'" target="_blank" rel="noopener">'+srcLbl+'</a>':'')+
+      (m.date?'<span>added '+esc(fmtD(m.date))+'</span>':'')+
+      (m.updated&&m.updated!==m.date?'<span>updated '+esc(fmtD(m.updated))+'</span>':'')+
     '</div>'+
     '<div class="acts">'+acts+'</div>'+
   '</div>';
@@ -300,13 +302,13 @@ function renderJira(){
     return;
   }
   var d=STATE.jira, ts=d.tickets||[];
-  document.getElementById('count').innerHTML=ts.length+' '+esc(d.project||'Jira')+' ticket'+(ts.length===1?'':'s')+' for '+esc(GAME)+(d.epicKey?' (epic '+esc(d.epicKey)+')':'')+' · <a class="jira-open" href="'+esc(d.jiraUrl||'#')+'" target="_blank" rel="noopener">open this list in Jira ↗</a>';
+  document.getElementById('count').innerHTML=ts.length+' '+esc(d.project||'Jira')+' ticket'+(ts.length===1?'':'s')+' for '+esc(GAME)+(d.epicKey?' (epic '+esc(d.epicKey)+')':'')+' · <a class="jira-open" href="'+esc(webUrl(d.jiraUrl)||'#')+'" target="_blank" rel="noopener">open this list in Jira ↗</a>';
   if(d.error){ document.getElementById('list').innerHTML='<div class="empty">'+(d.epicKey?'Jira search failed: ':'')+esc(d.error)+'</div>'; return; }
   if(!ts.length){ document.getElementById('list').innerHTML='<div class="empty">No Jira tickets for this game yet — file one from any open item.</div>'; return; }
   document.getElementById('list').innerHTML=ts.map(function(t){
     return '<div class="card" style="border-left-color:var(--teal)">'+
       '<div class="top">'+
-        '<a class="jira" href="'+esc(t.url)+'" target="_blank" rel="noopener">⤴ '+esc(t.key)+'</a>'+
+        '<a class="jira" href="'+esc(webUrl(t.url)||'#')+'" target="_blank" rel="noopener">⤴ '+esc(t.key)+'</a>'+
         '<span class="jstatus '+esc(t.statusCat||'new')+'">'+esc(t.status||'?')+'</span>'+
         '<span class="sp"></span>'+
         (t.assignee?'<span class="due">'+esc(t.assignee)+'</span>':'<span class="due" style="color:var(--ink4)">unassigned</span>')+
