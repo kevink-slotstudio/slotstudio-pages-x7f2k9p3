@@ -7,7 +7,7 @@
 <!--
   Reusable scoping form (MVP). ONE page serves every game/discipline/phase —
   context comes from the URL:
-    scope-form.html?pitch=totem-torch&game=Totem%20Torch&type=Original&apps=MVM
+    scope-form.html?pitch=sample-game&game=Sample%20Game&type=Original&apps=MVM
                     &disc=FEE&phase=2&p2=70&lang=en
                     &pitchUrl=https://...
   phase = 1 (pitch-meeting read) | 2 (pre-greenlight estimate) | 3 (reconcile)
@@ -608,7 +608,7 @@ var APP_LABEL = {MVM:'MVM',TWZ:'TWZ',Crown:'Crown',Pop:'Pop'};
 
 function qp(k,d){var v=new URLSearchParams(location.search).get(k);return v==null?d:v;}
 var P = {
-  pitch: qp('pitch','totem-torch'), game: qp('game','Totem Torch'),
+  pitch: qp('pitch','sample-game'), game: qp('game','Sample Game'),
   gameOf: qp('gameOf',''), type: qp('type','Original'),
   apps: qp('apps','MVM').split(',').map(function(s){return s.trim();}).filter(Boolean),
   disc: qp('disc',''), phase: qp('phase','2'),
@@ -618,7 +618,7 @@ var P = {
   // flagged = risks raised, shown read-only for awareness.
   open: qp('open',''), flagged: qp('flagged',''),
   lang: qp('lang','en'),
-  pitchUrl: qp('pitchUrl','https://playstudios.atlassian.net/wiki/spaces/MVM/pages/17988812818/Totem+Torch+Treasures')
+  pitchUrl: qp('pitchUrl','')
 };
 var WEBHOOK = qp('game','') ? 'https://pstlv.app.n8n.cloud/webhook/scope-submission' : ''; // fixed: never from the link
 // The only sites "View the pitch" opens. Exact names, https only.
