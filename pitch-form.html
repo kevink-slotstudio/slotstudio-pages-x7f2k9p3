@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Submit a pitch · Slot Studio</title>
 <!--
@@ -9,8 +9,10 @@
   brief…" post in the game designers channel. A designer drops the deck link
   here; it lands in the Pitches sheet and the PM tool imports it on the next
   "Check for updates" as a Draft pitch on the game.
-    pitch-form.html?game=Money%20Bolt%20Xtreme&gameId=12&webhook=https://.../new-pitch
-  Posts {gameId, gameName, name, url, submittedBy, notes} to ?webhook=.
+    pitch-form.html?game=Money%20Bolt%20Xtreme&gameId=12
+  Posts {gameId, gameName, name, url, submittedBy, notes} to WEBHOOK (n8n). The
+  address is fixed here and never read from the link, so a crafted link can't
+  redirect answers. Opened without ?game= it sends nothing.
 -->
 <style>
 :root{--ink:#23252b;--ink2:#4d5366;--ink3:#7a7f8c;--bone:#faf6ee;--cream:#f3ecdd;--surface:#fffdf8;--border:#e3dcc9;--navy:#1f2a44;--terra:#B86B4A;--sage:#5F7D55;
@@ -39,11 +41,12 @@ pre{background:var(--cream);border:1px solid var(--border);border-radius:8px;pad
   <div class="field"><label class="lbl" for="f-notes">One-line summary <span style="color:var(--ink3);font-weight:400">(optional)</span></label><textarea id="f-notes"></textarea></div>
   <button class="go" id="go" onclick="submitPitch()">Submit pitch</button>
   <div class="status" id="status"></div>
-  <div id="fallback" style="display:none;margin-top:12px"><p class="help">No webhook is set — send this to your producer.</p><pre id="payload"></pre></div>
+  <div id="fallback" style="display:none;margin-top:12px"><p class="help">Not sent — send this to your producer.</p><pre id="payload"></pre></div>
 </div></div>
 <script>
 function qp(k,d){var m=new RegExp('[?&]'+k+'=([^&]*)').exec(location.search);return m?decodeURIComponent(m[1].replace(/\+/g,' ')):d;}
-var P={game:qp('game','Game'),gameId:qp('gameId',''),webhook:qp('webhook',''),by:qp('by','')};
+var P={game:qp('game','Game'),gameId:qp('gameId',''),by:qp('by','')};
+var WEBHOOK=qp('game','')?'https://pstlv.app.n8n.cloud/webhook/new-pitch':''; // fixed: never from the link
 function el(id){return document.getElementById(id);} function val(id){return (el(id).value||'').trim();}
 el('h-title').textContent='Submit a pitch — '+P.game;
 el('intro').textContent='Your pitch is added to '+P.game+' as a draft and goes on the next pitch-meeting agenda. Also drop the deck in #slotstudio-greenlight so the committee sees it.';
@@ -53,9 +56,9 @@ function submitPitch(){
   var st=el('status'); st.className='status'; st.textContent='';
   if(!val('f-name')||!val('f-title')||!/^https?:\/\//i.test(val('f-url'))){ st.className='status err'; st.textContent='Name, title and a full https:// deck link are required.'; return; }
   var payload=buildPayload();
-  if(!P.webhook){ el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); return; }
+  if(!WEBHOOK){ el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); return; }
   el('go').disabled=true; st.textContent='Sending…';
-  fetch(P.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
     .then(function(r){ if(!r.ok) throw new Error('HTTP '+r.status); st.textContent='Pitch submitted ✓ — thanks. It shows up on the agenda once the producer syncs.'; })
     .catch(function(e){ el('go').disabled=false; st.className='status err'; st.textContent='Send failed ('+e.message+').'; el('fallback').style.display='block'; el('payload').textContent=JSON.stringify(payload,null,2); });
 }
