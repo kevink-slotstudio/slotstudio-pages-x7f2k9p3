@@ -226,6 +226,7 @@ function load(){
     .then(function(r){return r.json();})
     .then(function(d){
       if(GAME !== reqGame) return;   // user switched games mid-fetch
+      if(d.error) throw new Error(d.error);   // refused (docs/webhook-security.md)
       STATE.items=(d.items||[]); STATE.people=(d.people||[]);
       try{ sessionStorage.setItem('panelCache:'+reqGame, JSON.stringify({at:Date.now(), items:STATE.items, people:STATE.people})); }catch(e){}
       render();
