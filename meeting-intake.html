@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Meeting notes intake · Slot Studio</title>
 <!--
@@ -183,9 +183,9 @@ var REGISTRY = [
 ];
 // REGISTRY_END
 
-function qp(k,d){ var v=new URLSearchParams(location.search).get(k); return v==null?d:v; }
-var WEBHOOK = qp('webhook', 'https://pstlv.app.n8n.cloud/webhook/process-transcript');
-var MULTI_WEBHOOK = qp('webhookMulti', 'https://pstlv.app.n8n.cloud/webhook/process-transcript-multi');
+// Fixed here and never read from the link: a crafted link must not redirect transcripts.
+var WEBHOOK = 'https://pstlv.app.n8n.cloud/webhook/process-transcript';
+var MULTI_WEBHOOK = 'https://pstlv.app.n8n.cloud/webhook/process-transcript-multi';
 // These meeting types skip the game picker; the backend branches on meetingType.
 // Content Review / Stand Up auto-detect games and route per game; Producer Sync
 // has no game angle — it just posts a TL;DR + summary to the producers channel.
@@ -304,9 +304,10 @@ goEl.addEventListener('click', function(){
 
     Promise.all(jobs).then(function(results){
       var list = document.getElementById('thanks-list');
-      list.innerHTML = results.map(function(r){
-        return '<div>' + (r.ok ? '✅' : '⚠️') + ' ' + r.game + '</div>';
-      }).join('');
+      list.textContent = '';
+      results.forEach(function(r){
+        var d = document.createElement('div'); d.textContent = (r.ok ? '✅' : '⚠️') + ' ' + r.game; list.appendChild(d);
+      });
       var anyFail = results.some(function(r){ return !r.ok; });
       document.getElementById('thanks-sub').textContent = anyFail
         ? 'Some games could not be reached — check with your producer.'
