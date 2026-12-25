@@ -1,19 +1,20 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Milestone check-in · Slot Studio</title>
 <!--
   Reusable milestone check-in form. ONE page serves every person — context
   comes from the URL:
-    checkin-form.html?person=Jane%20Doe&webhook=https://...&d=<base64-json>
+    checkin-form.html?person=Jane%20Doe&d=<base64-json>
   where `d` is base64(UTF-8 JSON) of the person's milestone list:
     [{eid, discKey, msId, game, gameOf, app, label, desc, due, status, disc}]
     status = "overdue" | "soon"
   Each milestone gets three choices: leave as-is, mark done, or request a new
-  date (with a reason). Submits a JSON payload to ?webhook= (n8n) if set;
-  otherwise shows a copyable preview (interim manual path). Mirrors the
+  date (with a reason). Submits a JSON payload to WEBHOOK (n8n). The
+  address is fixed here and never read from the link, so a crafted link can't
+  redirect answers. The demo (no ?d=) shows a copyable preview instead. Mirrors the
   submission pattern of scope-form.html. Renders demo data with no params.
 -->
 <style>
@@ -164,9 +165,9 @@ var DEMO = [
    label:'Control File',desc:'Final art control file delivered to the engineer.',due:'2026-06-04',status:'soon'}
 ];
 var P = {
-  person: qp('person',''),
-  webhook: qp('webhook',''),
+  person: qp('person','')
 };
+var WEBHOOK = qp('d','') ? 'https://pstlv.app.n8n.cloud/webhook/checkin-submission' : ''; // fixed: never from the link
 var ITEMS, LOAD_ERROR=false;
 (function(){
   var raw = qp('d','');
@@ -191,7 +192,7 @@ function fmtDate(iso){
   if(!y||!m||!d) return iso;
   return MONTHS[m-1]+' '+d+', '+y;
 }
-function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function escapeHtml(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 // Overdue is computed LIVE from the due date (vs the viewer's today), never
 // from a baked status — the slim link payload doesn't carry one, and a baked
 // flag would go stale if the form is opened days after the check-in was sent.
@@ -243,7 +244,7 @@ function render(){
           '<span class="ms-badge '+st+'">'+badge+'</span>'+
         '</div>'+
         '<div class="ms-title">'+escapeHtml(m.label)+'</div>'+
-        '<div class="ms-meta">Currently due <b>'+fmtDate(m.due)+'</b></div>'+
+        '<div class="ms-meta">Currently due <b>'+escapeHtml(fmtDate(m.due))+'</b></div>'+
         (m.desc? '<p class="ms-desc">'+escapeHtml(m.desc)+'</p>' : '')+
         '<div class="radio-row" data-idx="'+i+'">'+
           '<label class="on"><input type="radio" name="act-'+i+'" value="none" checked onchange="onAct('+i+')"> No change</label>'+
@@ -317,8 +318,8 @@ function submitForm(){
   var payload=buildPayload();
   if(!payload.responses.length){ setStatus('Nothing changed — mark something done or request a new date, or just close this.','err'); return; }
   setStatus('…');
-  if(P.webhook){
-    fetch(P.webhook,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+  if(WEBHOOK){
+    fetch(WEBHOOK,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
       .then(function(r){if(!r.ok)throw 0;return r;}).then(showSuccess)
       .catch(function(){showResultFallback(payload);setStatus('','');});
   } else { showResultFallback(payload); setStatus('',''); }
